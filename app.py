@@ -12,6 +12,8 @@ from utils.charts import (
 from utils.schema_detector import detect_schema
 from utils.context_builder import build_business_context
 from utils.gemini_client import analyze_business
+from utils.reports_formatter import format_executive_report
+from utils.pdf_generator import generate_pdf
 
 # Page Configuration
 st.set_page_config(
@@ -79,72 +81,72 @@ if uploaded_file is not None:
                  else:
                      st.warning(f"{concept.title()} → Not Found")
 
-        metrics = analyze_data(df, schema)
+             metrics = analyze_data(df, schema)
 
-        st.subheader("📊 Business Summary")
+             st.subheader("📊 Business Summary")
 
-        col1, col2 = st.columns(2)
+             col1, col2 = st.columns(2)
 
-        with col1:
-            st.metric(
+             with col1:
+                st.metric(
                 "💰 Total Sales",
                 f"${metrics['Total Sales']:,.2f}"
-            )
+                )
 
-            st.metric(
+                st.metric(
                 "📦 Total Quantity",
                 metrics["Total Quantity"]
-            )
+                )
 
-        with col2:
-            st.metric(
+             with col2:
+                st.metric(
                 "📈 Total Profit",
                 f"${metrics['Total Profit']:,.2f}"
-            )
+                )
 
-            st.metric(
+                st.metric(
                 "🛒 Total Orders",
                 metrics["Total Orders"]
-            )
-        st.divider()
+                )
+             st.divider()
 
-        st.subheader("🌍 Regional Sales Performance")
+             st.subheader("🌍 Regional Sales Performance")
 
-        if schema["region"] and schema["sales"]:
-            fig = region_sales_chart(df, schema)
-            st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.info("This dataset doesn't contain Region information.")
+             if schema["region"] and schema["sales"]:
+                fig = region_sales_chart(df, schema)
+                st.plotly_chart(fig, use_container_width=True)
+             else:
+                st.info("This dataset doesn't contain Region information.")
      
-        st.divider()
+             st.divider()
 
-        st.subheader("📦 Sales by Category")
+             st.subheader("📦 Sales by Category")
 
-        if schema["category"] and schema["sales"]:
-            fig = category_sales_chart(df, schema)
-            st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.info("This dataset doesn't contain Category information.")
+             if schema["category"] and schema["sales"]:
+                fig = category_sales_chart(df, schema)
+                st.plotly_chart(fig, use_container_width=True)
+             else:
+                st.info("This dataset doesn't contain Category information.")
         
-        st.divider()
+             st.divider()
 
-        st.subheader("📈 Monthly Sales Trend")
+             st.subheader("📈 Monthly Sales Trend")
 
-        if schema["date"] and schema["sales"]:
-            fig = monthly_sales_chart(df, schema)
-            st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.info("This dataset doesn't contain Date information.")
+             if schema["date"] and schema["sales"]:
+                fig = monthly_sales_chart(df, schema)
+                st.plotly_chart(fig, use_container_width=True)
+             else:
+                st.info("This dataset doesn't contain Date information.")
 
-        st.divider()
+             st.divider()
 
-        st.subheader("📦 Top 10 Products by Sales")
+             st.subheader("📦 Top 10 Products by Sales")
 
-        if schema["product"] and schema["sales"]:
-            fig = top_products_chart(df, schema)
-            st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.info("This dataset doesn't contain Product information.")
+             if schema["product"] and schema["sales"]:
+                fig = top_products_chart(df, schema)
+                st.plotly_chart(fig, use_container_width=True)
+             else:
+                st.info("This dataset doesn't contain Product information.")
 
 
 
@@ -161,6 +163,9 @@ if uploaded_file is not None:
                 try:
                     context = build_business_context(metrics, schema)
                     response = analyze_business(context)
+                    executive_report = format_executive_report(metrics, response)
+
+                    st.session_state["executive_report"] = executive_report
 
                     st.markdown("## 📊 AI Business Report")
                     st.markdown(response)
@@ -176,5 +181,23 @@ if uploaded_file is not None:
 
     # ---------------- REPORT ----------------
     with tab4:
+        st.subheader("📄 Executive Business Report")
 
-        st.info("📄 Executive Report coming soon...")
+        if "executive_report" in st.session_state:
+
+            st.markdown(st.session_state["executive_report"])
+
+            pdf_path = generate_pdf(
+                metrics,
+                st.session_state["executive_report"]
+            )
+
+            with open(pdf_path, "rb") as pdf_file:
+                st.download_button(
+                    label="📄 Download PDF Report",
+                    data=pdf_file,
+                    file_name="InsightFlow_Executive_Report.pdf",
+                    mime="application/pdf"
+                )
+        else:
+         st.info("Run AI analysis first to generate the executive report.")
