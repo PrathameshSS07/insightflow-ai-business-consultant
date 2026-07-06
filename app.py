@@ -3,8 +3,15 @@ import streamlit as st
 
 from utils.dataloader import load_data
 from utils.analyzer import analyze_data
-from utils.charts import region_sales_chart, category_sales_chart
+from utils.charts import (
+    region_sales_chart,
+    category_sales_chart,
+    monthly_sales_chart,
+    top_products_chart,
+)
 from utils.schema_detector import detect_schema
+from utils.context_builder import build_business_context
+from utils.gemini_client import analyze_business
 
 # Page Configuration
 st.set_page_config(
@@ -103,15 +110,42 @@ if uploaded_file is not None:
 
         st.subheader("🌍 Regional Sales Performance")
 
-        fig = region_sales_chart(df, schema)
-        st.plotly_chart(fig, use_container_width=True)
+        if schema["region"] and schema["sales"]:
+            fig = region_sales_chart(df, schema)
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.info("This dataset doesn't contain Region information.")
+     
         st.divider()
 
         st.subheader("📦 Sales by Category")
 
-        fig = category_sales_chart(df, schema)
+        if schema["category"] and schema["sales"]:
+            fig = category_sales_chart(df, schema)
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.info("This dataset doesn't contain Category information.")
+        
+        st.divider()
 
-        st.plotly_chart(fig, use_container_width=True)
+        st.subheader("📈 Monthly Sales Trend")
+
+        if schema["date"] and schema["sales"]:
+            fig = monthly_sales_chart(df, schema)
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.info("This dataset doesn't contain Date information.")
+
+        st.divider()
+
+        st.subheader("📦 Top 10 Products by Sales")
+
+        if schema["product"] and schema["sales"]:
+            fig = top_products_chart(df, schema)
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.info("This dataset doesn't contain Product information.")
+
 
 
     # ---------------- DATA PREVIEW ----------------
@@ -122,8 +156,23 @@ if uploaded_file is not None:
 
     # ---------------- AI CONSULTANT ----------------
     with tab3:
+        if st.button("🤖 Analyze Business with AI"):
+            with st.spinner("Analyzing your business..."):
+                try:
+                    context = build_business_context(metrics, schema)
+                    response = analyze_business(context)
 
-        st.info("🤖 Gemini AI Consultant coming soon...")
+                    st.markdown("## 📊 AI Business Report")
+                    st.markdown(response)
+
+                    st.download_button(
+                        label="📥 Download AI Report",
+                        data=response,
+                        file_name="InsightFlow_AI_Report.txt",
+                        mime="text/plain"
+                    )
+                except Exception as e:
+                    st.error(f"Error during analysis: {str(e)}")
 
     # ---------------- REPORT ----------------
     with tab4:

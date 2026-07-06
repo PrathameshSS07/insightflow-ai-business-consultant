@@ -9,6 +9,8 @@ import re
 BUSINESS_SCHEMA = {
     "sales": [
         "sales",
+        "weekly_sales",
+        "monthly_sales",
         "revenue",
         "income",
         "turnover",
@@ -44,8 +46,10 @@ BUSINESS_SCHEMA = {
     ],
 
     "subcategory": [
+        "subcategory",
+        "sub category",
         "sub-category",
-        "subcategory"
+        "sub_category",
     ],
 
     "product": [
