@@ -14,7 +14,9 @@ def analyze_data(df, schema):
 
     # Profit
     if schema["profit"]:
-        metrics["Total Profit"] = df[schema["profit"]].sum()
+        profit = df[schema["profit"]].sum()
+
+        metrics["Total Profit"] = profit
 
     else:
         metrics["Total Profit"] = 0
