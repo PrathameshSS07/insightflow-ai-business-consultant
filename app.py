@@ -206,6 +206,12 @@ footer { display:none; }
 .stApp [class*="st-key-card_"] [data-testid="stCaptionContainer"] p{
   font-size:12px !important; color:var(--muted) !important; margin:0 !important;
 }
+.stApp [class*="st-key-card_"] .if-card-empty{
+  margin:14px 0 8px !important; padding:26px 18px !important;
+  border:1px dashed var(--line) !important; border-radius:10px !important;
+  background:#FBFCFF !important; text-align:center !important;
+  font-size:12.5px !important; color:var(--muted) !important; line-height:1.6 !important;
+}
 
 /* ---------- controls ---------- */
 .stApp [data-baseweb="input"], .stApp [data-baseweb="base-input"],
@@ -427,6 +433,15 @@ def _reset():
         st.session_state["f_dates"] = DATE_DEFAULT
 
 
+def _md(text):
+    """Escape dollar signs so Streamlit's LaTeX renderer leaves money as text."""
+    return text.replace("$", "\\$")
+
+
+def _empty_state(message):
+    st.markdown(f'<div class="if-card-empty">{message}</div>', unsafe_allow_html=True)
+
+
 with st.container(key="card_filters"):
     head_left, head_right = st.columns([5, 1], gap="small", vertical_alignment="top")
 
@@ -534,52 +549,60 @@ if view_tab == VIEW_DASHBOARD:
     with left:
         with st.container(key="card_region"):
             st.markdown("### Sales by region")
-            st.caption("Total revenue, all orders — hover a bar for the figure")
             if schema["region"] and schema["sales"]:
+                st.caption("Total revenue, all orders — hover a bar for the figure")
                 st.plotly_chart(
                     style_chart(region_sales_chart(view, schema)),
                     width="stretch",
                     config={"displayModeBar": False},
                 )
             else:
-                st.caption("This dataset has no region column.")
+                _empty_state(
+                    "No region column in this dataset — add one to compare territories."
+                )
 
     with right:
         with st.container(key="card_category"):
             st.markdown("### Sales by category")
-            st.caption("Revenue share across product lines")
             if schema["category"] and schema["sales"]:
+                st.caption("Revenue share across product lines")
                 st.plotly_chart(
                     style_chart(category_sales_chart(view, schema), TEAL),
                     width="stretch",
                     config={"displayModeBar": False},
                 )
             else:
-                st.caption("This dataset has no category column.")
+                _empty_state(
+                    "No category column in this dataset — add one to split revenue by product line."
+                )
 
     with st.container(key="card_monthly"):
         st.markdown("### Monthly sales trend")
-        st.caption("Revenue by month — hover for exact values")
         if schema["date"] and schema["sales"]:
+            st.caption("Revenue by month — hover for exact values")
             st.plotly_chart(
                 style_chart(monthly_sales_chart(view, schema)),
                 width="stretch",
                 config={"displayModeBar": False},
             )
         else:
-            st.caption("This dataset has no date column.")
+            _empty_state(
+                "No date column in this dataset — add one to see how revenue moves month to month."
+            )
 
     with st.container(key="card_products"):
         st.markdown("### Top 10 products by sales")
-        st.caption("Highest revenue products")
         if schema["product"] and schema["sales"]:
+            st.caption("Highest revenue products")
             st.plotly_chart(
                 style_chart(top_products_chart(view, schema), horizontal=True),
                 width="stretch",
                 config={"displayModeBar": False},
             )
         else:
-            st.caption("This dataset has no product column.")
+            _empty_state(
+                "No product column in this dataset — add one to rank your best sellers."
+            )
 
 # ---------------- DATA PREVIEW ----------------
 if view_tab == VIEW_DATA:
@@ -622,7 +645,7 @@ if view_tab == VIEW_AI:
 
                 st.session_state["executive_report"] = executive_report
 
-                st.markdown(response)
+                st.markdown(_md(response))
 
                 st.download_button(
                     "Download AI report",
@@ -651,9 +674,11 @@ if view_tab == VIEW_REPORT:
             pdf_path = generate_pdf(
                 metrics,
                 st.session_state["executive_report"],
+                schema=schema,
+                dataset_name=uploaded_file.name,
             )
 
-            st.markdown(st.session_state["executive_report"])
+            st.markdown(_md(st.session_state["executive_report"]))
 
             with open(pdf_path, "rb") as pdf_file:
                 st.download_button(
